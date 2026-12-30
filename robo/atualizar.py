@@ -138,12 +138,13 @@ def le_premios(wb, acha):
         ws = wb[nome]
         l0, c = cabecalho(ws, {'Categoria', 'Vencedor'})
         lista = []
-        for r in range(l0 + 1, l0 + 13):
+        jogo = lambda t: acha(t) or t  # vencedor que não é jogo do catálogo (ex.: um momento) entra como texto
+        for r in range(l0 + 1, l0 + 31):
             cat = texto(ws.cell(r, c['Categoria']).value)
             if not cat:
                 continue
-            ind = [acha(texto(ws.cell(r, c[k]).value)) for k in ('Indicado 1', 'Indicado 2', 'Indicado 3') if k in c]
-            x = dict(c=cat, v=acha(texto(ws.cell(r, c['Vencedor']).value)), i=[k for k in ind if k] or None,
+            ind = [jogo(texto(ws.cell(r, c[k]).value)) for k in ('Indicado 1', 'Indicado 2', 'Indicado 3') if k in c]
+            x = dict(c=cat[:80], v=(jogo(texto(ws.cell(r, c['Vencedor']).value)) or '')[:200] or None, i=[k for k in ind if k] or None,
                      q=(texto(ws.cell(r, c['Por quê']).value) or '')[:2000] or None if 'Por quê' in c else None)
             if x['v'] or x['i']:
                 lista.append({k: y for k, y in x.items() if y})
