@@ -23,7 +23,7 @@ const plural = (n, um, varios) => `${num(n)} ${n === 1 ? um : varios}`;
 const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const anoDe = j => typeof j.z === 'number' ? j.z : j.z ? +j.z.slice(0, 4) : null;
 const dataBR = d => typeof d === 'number' ? String(d) : d.split('-').reverse().join('/');
-const ordem = j => j.z == null ? '' : typeof j.z === 'number' ? j.z + '-00-00' : j.z;
+const ordem = j => j.z == null ? (j.st === 'Dropado' && j.de) || '' : typeof j.z === 'number' ? j.z + '-00-00' : j.z;
 const dias = j => typeof j.z === 'string' && typeof j.de === 'string' ? Math.round((Date.parse(j.z) - Date.parse(j.de)) / 864e5) + 1 : null;
 const ehResenha = j => (j.c || '').length >= 60;
 
@@ -104,7 +104,8 @@ function linhaMeta(j) {
   if (j.st === 'Zerado') return [j.p, anoDe(j)].filter(Boolean).join(', ');
   return [j.st, j.p].filter(Boolean).join(', ');
 }
-const cartao = (j, extra) => h('a', { class: 'cartao', href: linkJogo(j) }, capa(j), h('h3', null, j.t), h('p', null, linhaMeta(j)), extra && h('p', null, h('span', { class: 'selo' }, extra)));
+const tarja = () => h('span', { class: 'dropado' }, 'Dropado');
+const cartao = (j, extra) => h('a', { class: 'cartao', href: linkJogo(j) }, capa(j), h('h3', null, j.t), h('p', null, j.st === 'Dropado' ? [tarja(), j.p && ' ' + j.p] : linhaMeta(j)), extra && h('p', null, h('span', { class: 'selo' }, extra)));
 const linhas = (js, comData = true) => h('ul', { class: 'linhas' }, js.map(j => h('li', null, h('a', { href: linkJogo(j) }, nota(j.n) || h('span'), h('span', null, j.t), comData && h('time', null, dataBR(j.z))))));
 const cabeca = (cor, titulo, texto, arte, clara = 'var(--papel)') => h('header', { class: 'cab', vars: { '--cor': cor } }, h('div', { class: 'dentro' }, h('h1', null, titulo), h('p', null, texto), sprite(ARTE[arte], { X: '#14121a', w: clara })));
 const faixa = (cls, ...f) => h('section', { class: 'faixa ' + cls }, h('div', { class: 'dentro' }, f));
@@ -123,6 +124,10 @@ const horasDe = js => js.reduce((s, j) => s + (j.h || 0), 0);
 /* ano que ainda não tem vencedor: em janeiro continua sendo o anterior até eu decidir */
 const anoEmDisputa = () => { for (let a = ANO - 1; a <= ANO; a++) if (!D.goty[a] && doAno(a).length) return a; return ANO; };
 const premioDe = (a, c) => ((D.premios || {})[a] || []).find(p => p.c === c) || {};
+const vencedores = a => { const l = ((D.premios || {})[a] || []).filter(p => p.v && p.c !== 'Jogo do ano'); return D.goty[a] ? [{ ...premioDe(a, 'Jogo do ano'), c: 'Jogo do ano', v: D.goty[a] }, ...l] : l; };
+const CORP = ['var(--rox)', 'var(--azu)', 'var(--cia)', 'var(--vde)', 'var(--ros)', 'var(--lar)'];
+const cartaoPremio = (p, i) => { const j = porNome.get(p.v), cor = p.c === 'Jogo do ano' ? 'var(--ama)' : /^decep/i.test(p.c) ? 'var(--ver)' : CORP[i % 6];
+  return h(j ? 'a' : 'div', { class: 'cartao premio', href: j ? linkJogo(j) : null, vars: { '--c': cor } }, h('span', { class: 'cat' }, p.c), j ? capa(j) : h('div', { class: 'capa' }, sprite(ARTE.trofeu)), h('h3', null, p.v), p.q && h('p', null, p.q)); };
 const finalistas = a => doAno(a).filter(j => j.n === 11).reverse();
 
 /* ---------- páginas ---------- */
@@ -152,7 +157,7 @@ function inicio() {
       c.querySelector('b').textContent = t; c.disabled = !t && sel[k] !== c.dataset.v; c.setAttribute('aria-pressed', String(sel[k] === c.dataset.v));
     }
     resumo.replaceChildren(...(ha ? [`${plural(n, 'jogo', 'jogos')} ${sel.g ? 'de ' + sel.g : ''}${sel.p ? ' no ' + sel.p : ''}`.replace(/  +/g, ' '),
-      h('a', { class: 'mais', href: '#catalogo', on: { click: () => Object.assign(filtro, FILTRO0, { p: sel.p, g: sel.g }) } }, 'Ver no catálogo'),
+      h('a', { class: 'mais', href: '#catalogo', on: { click: () => Object.assign(filtro, FILTRO0, { st: 'Zerado', p: sel.p, g: sel.g }) } }, 'Ver no catálogo'),
       h('button', { class: 'mais', type: 'button', on: { click: () => { sel.p = sel.g = ''; pinta(); } } }, 'Limpar')] : ['Escolha uma plataforma, um gênero ou os dois juntos.']));
   };
   const fileira = (k, rot, cor) => h('div', { class: 'fileira', role: 'group', 'aria-label': rot }, h('span', { class: 'rot' }, rot), h('div', { class: 'corre' }, grupos[k] = conta(j => j[k]).map(([v, n]) => h('button', { class: 'chip', type: 'button', 'data-v': v, 'aria-pressed': 'false', vars: { '--c': cor(v) }, on: { click: () => { sel[k] = sel[k] === v ? '' : v; pinta(); } } }, k === 'p' && h('i'), v, h('b', null, String(n))))));
@@ -164,6 +169,8 @@ function inicio() {
   pinta();
   const horas = horasDe(Z), jogando = J.filter(j => j.st === 'Jogando').sort((a, b) => a.de < b.de ? 1 : -1);
   const ad = anoEmDisputa(), fin = finalistas(ad);
+  /* escolhido o jogo do ano, a disputa dá lugar aos premiados até o ano seguinte ter candidato */
+  const premiado = !D.goty[ad] && fin.length ? null : [ANO, ANO - 1].find(a => D.goty[a]);
   const mes = new Date().getMonth(), cont = Array(12).fill(0);
   doAno(ANO).forEach(j => { if (typeof j.z === 'string') cont[+j.z.slice(5, 7) - 1]++; });
   const MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -179,7 +186,8 @@ function inicio() {
       [[num(horas), 'horas de jogo', 'var(--lar)'], [maisN.a, `foi o ano em que mais zerei: ${maisN.n} jogos`, 'var(--azu)'], [maisH.a, `foi o ano com mais horas: ${num(maisH.h)}`, 'var(--rox)'], [ultimos.filter(j => j.n === 11).length + Z.filter(j => typeof j.z !== 'string' && j.n === 11).length, 'jogos com nota 11, a máxima', 'var(--vde)']]
         .map(([n, t, c]) => h('div', { vars: { '--c': c } }, h('b', null, String(n)), h('span', null, t)))),
       jogando.length && titulo('Jogando agora', '#catalogo', 'Ver o catálogo'), jogando.length && h('div', { class: jogando.length > 5 ? 'grade g8' : 'grade g5' }, jogando.slice(0, 8).map(j => cartao(j, 'Desde ' + dataBR(j.de))))),
-    fin.length && h('section', { class: 'faixa cor', vars: { '--cor': 'var(--lar)' } }, h('div', { class: 'dentro' }, titulo(`Quem leva o jogo do ano de ${ad}?`, '#premios', 'Ver os prêmios'), h('div', { class: 'grade g8' }, fin.slice(0, 8).map(j => cartao(j))))),
+    premiado && h('section', { class: 'faixa cor', vars: { '--cor': 'var(--lar)' } }, h('div', { class: 'dentro' }, titulo(`Meus premiados de ${premiado}`, '#premios', 'Ver os prêmios'), h('div', { class: 'grade g8' }, vencedores(premiado).slice(0, 8).map(cartaoPremio)))),
+    !premiado && fin.length && h('section', { class: 'faixa cor', vars: { '--cor': 'var(--lar)' } }, h('div', { class: 'dentro' }, titulo(`Quem leva o jogo do ano de ${ad}?`, '#premios', 'Ver os prêmios'), h('div', { class: 'grade g8' }, fin.slice(0, 8).map(j => cartao(j))))),
     faixa('', h('div', { class: 'dupla' },
       h('div', null, titulo('Últimos zerados'), linhas(ultimos.slice(0, 8))),
       h('div', null, titulo(`Missão ${ANO}: um por mês`),
@@ -196,7 +204,8 @@ function trecho(t, max) {
   return p > max * .45 ? f.slice(0, p + 1) : f.slice(0, f.lastIndexOf(' ')).replace(/[,;:]$/, '') + '…';
 }
 
-const FILTRO0 = { q: '', st: 'Zerado', p: '', g: '', a: '', o: 'recentes', res: false, indie: false };
+/* 'base' = zerados e dropados juntos; só os zerados entram na conta */
+const FILTRO0 = { q: '', st: 'base', p: '', g: '', a: '', n: '', o: 'recentes', res: false, indie: false };
 const filtro = { ...FILTRO0 };
 function catalogo() {
   const grade = h('div', { class: 'grade' }), conta = h('p', { class: 'conta', role: 'status' });
@@ -208,15 +217,18 @@ function catalogo() {
   const ORD = { recentes: ['Mais recentes', (a, b) => ordem(b).localeCompare(ordem(a)) || J.indexOf(b) - J.indexOf(a)], antigos: ['Mais antigos', (a, b) => (ordem(a) || '9').localeCompare(ordem(b) || '9') || J.indexOf(a) - J.indexOf(b)], nota: ['Maior nota', (a, b) => (b.n ?? -1) - (a.n ?? -1) || ordem(b).localeCompare(ordem(a))], horas: ['Mais horas', (a, b) => (b.h || 0) - (a.h || 0)], az: ['A a Z', (a, b) => a.t.localeCompare(b.t, 'pt-BR')] };
   function desenha() {
     const q = semAcento(filtro.q.trim());
-    const r = J.filter(j => (!filtro.st || j.st === filtro.st) && (!filtro.p || j.p === filtro.p) && (!filtro.g || j.g === filtro.g) && (!filtro.a || anoDe(j) === +filtro.a) && (!filtro.res || ehResenha(j)) && (!filtro.indie || j.i) && (!q || semAcento(j.t).includes(q))).sort(ORD[filtro.o][1]);
-    conta.textContent = plural(r.length, 'jogo', 'jogos');
+    const noStatus = j => !filtro.st || (filtro.st === 'base' ? q || j.st === 'Zerado' || j.st === 'Dropado' : j.st === filtro.st);
+    const r = J.filter(j => noStatus(j) && (filtro.n === '' || j.n === +filtro.n) && (!filtro.p || j.p === filtro.p) && (!filtro.g || j.g === filtro.g) && (!filtro.a || anoDe(j) === +filtro.a) && (!filtro.res || ehResenha(j)) && (!filtro.indie || j.i) && (!q || semAcento(j.t).includes(q))).sort(ORD[filtro.o][1]);
+    const quantos = st => r.filter(j => j.st === st).length;
+    conta.textContent = [['Zerado', 'zerado', 'zerados'], ['Jogando', 'jogando', 'jogando'], ['Pausado', 'pausado', 'pausados'], ['Dropado', 'dropado', 'dropados']].filter(x => quantos(x[0])).map(x => plural(quantos(x[0]), x[1], x[2])).join(' + ') || '0 jogos';
     grade.replaceChildren(...(r.length ? r.map(j => cartao(j, Object.values(D.goty).includes(j.t) && D.goty[anoDe(j)] === j.t ? 'Jogo do ano' : null)) : []));
     vazio.hidden = r.length > 0;
   }
   const vazio = h('div', { class: 'vazio', hidden: true }, 'Nenhum jogo com esses filtros.', h('br'), h('button', { class: 'chip', type: 'button', on: { click: () => { Object.assign(filtro, FILTRO0, { st: '' }); ir(); } } }, 'Limpar filtros'));
   const pag = [cabeca('var(--azu)', 'Catálogo', `${plural(Z.length, 'zerado', 'zerados')}, com nota, horas e dificuldade. Os que estou jogando, pausei ou larguei também estão aqui.`, 'cartucho'),
     faixa('', h('div', { class: 'filtros' }, h('label', { class: 'busca', for: 'f-busca' }, 'Buscar', busca),
-      sel('f-status', 'Status', 'st', ops('st', ['Zerado', 'Jogando', 'Pausado', 'Dropado'], 'Todos')),
+      sel('f-status', 'Status', 'st', [['base', 'Zerados e dropados'], ['Zerado', 'Só zerados'], ['Jogando', 'Jogando'], ['Pausado', 'Pausados'], ['Dropado', 'Dropados'], ['', 'Todos']].map(([v, t]) => h('option', { value: v, selected: filtro.st === v }, t))),
+      sel('f-nota', 'Nota', 'n', [h('option', { value: '' }, 'Todas'), ...[...new Set(J.map(j => j.n).filter(n => n != null))].sort((a, b) => b - a).map(n => h('option', { value: n, selected: filtro.n === String(n) }, NOME[n] ? `${n}, ${NOME[n]}` : String(n)))]),
       sel('f-plat', 'Plataforma', 'p', ops('p', unicos(j => j.p), 'Todas')),
       sel('f-gen', 'Gênero', 'g', ops('g', unicos(j => j.g).sort((a, b) => a.localeCompare(b, 'pt-BR')), 'Todos')),
       sel('f-ano', 'Ano', 'a', ops('a', [...new Set(Z.map(anoDe))].sort((a, b) => b - a), 'Todos')),
@@ -231,7 +243,7 @@ function jogo(s) {
   if (!j) return [cabeca('var(--ver)', 'Jogo não encontrado', 'Esse endereço não leva a nenhum jogo do catálogo.', 'cartucho'), faixa('', h('a', { class: 'mais', href: '#catalogo' }, 'Ir para o catálogo'))];
   const venceu = Object.entries(D.goty).find(([a, t]) => t === j.t && +a === anoDe(j));
   const top = D.top10.includes(j.t);
-  const dado = (k, v) => v == null || v === '' ? null : h('div', null, h('dt', null, k), h('dd', null, String(v)));
+  const dado = (k, v) => v == null || v === '' ? null : h('div', null, h('dt', null, k), h('dd', null, v === 'Dropado' ? tarja() : String(v)));
   const i = J.indexOf(j), ant = J[i - 1], prox = J[i + 1];
   document.title = j.t + ' | Paiva zerou';
   return [h('article', null,
@@ -249,12 +261,12 @@ const CATS = ['Melhor indie', 'Melhor história', 'Melhor trilha sonora', 'Mais 
 function premios() {
   const ad = anoEmDisputa(), fin = finalistas(ad), ind = premioDe(ad, 'Jogo do ano').i || [];
   const caixaPremio = (a, c) => { const p = premioDe(a, c), j = porNome.get(p.v); return h('li', null, c, h('small', null, j ? h('a', { href: linkJogo(j) }, j.t) : p.v || (p.i ? `No páreo: ${p.i.join(', ')}` : 'A decidir')), p.v && p.q && h('small', null, p.q)); };
-  const comPremios = Object.keys(D.premios || {}).map(Number).filter(a => D.goty[a] && CATS.some(c => premioDe(a, c).v)).sort((a, b) => b - a);
+  const comPremios = Object.keys(D.premios || {}).map(Number).filter(a => D.goty[a] && vencedores(a).length > 1).sort((a, b) => b - a);
   const anos = Object.keys(D.goty).map(Number).sort((a, b) => b - a);
   return [cabeca('var(--lar)', 'Prêmios', 'Todo ano eu escolho o melhor entre tudo que zerei, não importa quando o jogo saiu.', 'trofeu'),
     faixa('', titulo('Hall da fama'), h('div', { class: 'hall' }, anos.map((a, i) => { const j = porNome.get(D.goty[a]); if (!j) return null; const l = doAno(a), hs = horasDe(l);
       return h('a', { class: 'cartao', href: linkJogo(j), vars: { '--c': CORES[i % 8] } }, h('span', { class: 'ano' }, String(a)), capa(j), h('h3', null, j.t), h('p', null, plural(l.length, 'zerado', 'zerados') + (hs ? `, ${num(hs)} h no ano` : ' no ano'))); }))),
-    ...comPremios.map(a => faixa('', titulo(`Premiados de ${a}`), h('ul', { class: 'categorias escura' }, CATS.filter(c => premioDe(a, c).v).map(c => caixaPremio(a, c))))),
+    ...comPremios.map(a => faixa('premiados', titulo(`Premiados de ${a}`), h('div', { class: 'hall' }, vencedores(a).map(cartaoPremio)))),
     !D.goty[ad] && fin.length && h('section', { class: 'faixa cor', vars: { '--cor': 'var(--lar)' } }, h('div', { class: 'dentro' }, titulo(`${ad} ainda está em disputa`),
       h('div', { class: 'grade g8' }, [...fin].sort((a, b) => ind.includes(b.t) - ind.includes(a.t)).map(j => cartao(j, ind.includes(j.t) ? 'Favorito' : null))),
       h('ul', { class: 'categorias' }, h('li', null, 'Jogo do ano', h('small', null, `${fin.length} jogos nota 11 no páreo`)), CATS.map(c => caixaPremio(ad, c)))))];
@@ -296,7 +308,7 @@ function franquias() {
   const cheia = f => f.n === f.jogos.length, grupos = [['Completas', fs.filter(cheia)], ['Em andamento', fs.filter(f => f.n && !cheia(f))], ['A caminho', fs.filter(f => !f.n)]];
   const cartaoFr = f => h('section', { class: 'fr' + (cheia(f) ? ' ok' : ''), vars: { '--c': f.c } }, h('div', { class: 'fr-topo' }, h('div', null, h('h3', null, f.nome), h('p', null, cheia(f) ? `Completa: ${f.n} de ${f.n}` : `${f.n} de ${f.jogos.length} zerados`)), sprite(ARTE.trofeu)),
     h('div', { class: 'fr-barra', 'aria-hidden': 'true' }, f.jogos.map(n => h('i', { class: ok(n) ? 'ok' : vem(n) ? 'vem' : null }))),
-    h('ul', null, f.jogos.map(n => h('li', { class: ok(n) ? 'ok' : vem(n) ? 'vem' : null }, h('i'), porNome.has(n) ? h('a', { href: linkJogo(porNome.get(n)) }, n) : h('span', null, n), !ok(n) && st(n) && h('small', null, st(n))))));
+    h('ul', null, f.jogos.map(n => h('li', { class: ok(n) ? 'ok' : vem(n) ? 'vem' : null }, h('i'), porNome.has(n) ? h('a', { href: linkJogo(porNome.get(n)) }, n) : h('span', null, n), !ok(n) && st(n) && h('small', null, st(n) === 'Dropado' ? tarja() : st(n))))));
   return [cabeca('var(--ver)', 'Franquias', `Fechei ${grupos[0][1].length} de ${fs.length}. O troféu acende quando eu zero todos os jogos principais da série.`, 'pilha', '#ff5f52'),
     faixa('', grupos.filter(g => g[1].length).map(([n, l]) => h('section', { class: 'fr-grupo' }, titulo(n), h('div', { class: 'frs' }, l.map(cartaoFr)))))];
 }

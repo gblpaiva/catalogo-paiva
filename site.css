@@ -104,6 +104,7 @@ h2{font-weight:900;font-size:clamp(26px,3.4vw,42px);letter-spacing:-.03em}
 .cartao p{font-size:14px;color:var(--cinza);margin-top:3px}
 .cor .cartao p{color:inherit}
 .cartao .selo{color:var(--ama);font-weight:700}
+.dropado{display:inline-block;background:#c8202c;color:#fff;font-weight:700;padding:1px 9px;margin-right:4px}
 .cor .cartao .selo{background:var(--tinta);color:var(--ama);display:inline-block;padding:1px 8px}
 
 /* listas da home */
@@ -138,7 +139,7 @@ h2{font-weight:900;font-size:clamp(26px,3.4vw,42px);letter-spacing:-.03em}
 @media(max-width:640px){.cab .sprite{height:52%;bottom:auto;top:16px;max-width:30%}.cab .dentro{padding-top:88px}.cab h1{font-size:clamp(38px,11.5vw,56px)}}
 
 /* filtros */
-.filtros{display:grid;grid-template-columns:minmax(200px,2fr) repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.filtros{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.05fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,1.2fr);gap:8px;margin-bottom:12px}
 @media(max-width:1000px){.filtros{grid-template-columns:repeat(3,minmax(0,1fr))}.filtros .busca{grid-column:1/-1}}
 @media(max-width:520px){.filtros{grid-template-columns:1fr 1fr}}
 .filtros label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--cinza)}
@@ -188,6 +189,10 @@ h2{font-weight:900;font-size:clamp(26px,3.4vw,42px);letter-spacing:-.03em}
 @media(max-width:1000px){.hall{grid-template-columns:repeat(4,1fr)}}@media(max-width:640px){.hall{grid-template-columns:repeat(2,1fr)}}
 .hall .ano{background:var(--c);color:var(--tinta);font-family:Jersey,Montserrat,sans-serif;font-weight:400;font-size:44px;line-height:.8;padding:9px 14px 11px;display:block}
 .hall .capa{clip-path:none}
+.premio .cat{display:flex;align-items:center;min-height:52px;background:var(--c);color:var(--tinta);font-weight:800;font-size:15px;line-height:1.15;padding:6px 12px}
+.premio .capa{clip-path:none}.premio .capa>.sprite:only-child{width:60%}
+.cor .premio .cat{background:var(--tinta);color:var(--c);font-size:14px;padding:6px 10px;min-height:62px}
+.premiados{padding-top:0}
 
 /* preferidos */
 .dez{display:grid;grid-template-columns:repeat(5,1fr);gap:30px 16px}
