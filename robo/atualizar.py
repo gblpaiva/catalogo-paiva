@@ -146,6 +146,9 @@ def le_premios(wb, acha):
             ind = [jogo(texto(ws.cell(r, c[k]).value)) for k in ('Indicado 1', 'Indicado 2', 'Indicado 3') if k in c]
             x = dict(c=cat[:80], v=(jogo(texto(ws.cell(r, c['Vencedor']).value)) or '')[:200] or None, i=[k for k in ind if k] or None,
                      q=(texto(ws.cell(r, c['Por quê']).value) or '')[:2000] or None if 'Por quê' in c else None)
+            # personagem não tem ficha no catálogo: a foto dele fica em capas/premio-<nome>.jpg
+            if x['v'] and (CAPAS / f'premio-{slug(x["v"])}.jpg').exists():
+                x['img'] = f'capas/premio-{slug(x["v"])}.jpg'
             if x['v'] or x['i']:
                 lista.append({k: y for k, y in x.items() if y})
         if lista:

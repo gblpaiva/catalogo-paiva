@@ -127,7 +127,7 @@ const premioDe = (a, c) => ((D.premios || {})[a] || []).find(p => p.c === c) || 
 const vencedores = a => { const l = ((D.premios || {})[a] || []).filter(p => p.v && p.c !== 'Jogo do ano'); return D.goty[a] ? [{ ...premioDe(a, 'Jogo do ano'), c: 'Jogo do ano', v: D.goty[a] }, ...l] : l; };
 const CORP = ['var(--rox)', 'var(--azu)', 'var(--cia)', 'var(--vde)', 'var(--ros)', 'var(--lar)'];
 const cartaoPremio = (p, i) => { const j = porNome.get(p.v), cor = p.c === 'Jogo do ano' ? 'var(--ama)' : /^decep/i.test(p.c) ? 'var(--ver)' : CORP[i % 6];
-  return h(j ? 'a' : 'div', { class: 'cartao premio', href: j ? linkJogo(j) : null, vars: { '--c': cor } }, h('span', { class: 'cat' }, p.c), j ? capa(j) : h('div', { class: 'capa' }, sprite(ARTE.trofeu)), h('h3', null, p.v), p.q && h('p', null, p.q)); };
+  return h(j ? 'a' : 'div', { class: 'cartao premio', href: j ? linkJogo(j) : null, vars: { '--c': cor } }, h('span', { class: 'cat' }, p.c), j ? capa(j) : p.img ? capa({ t: p.v, capa: p.img }) : h('div', { class: 'capa' }, sprite(ARTE.trofeu)), h('h3', null, p.v), p.q && h('p', null, p.q)); };
 const finalistas = a => doAno(a).filter(j => j.n === 11).reverse();
 
 /* ---------- páginas ---------- */
